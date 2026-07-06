@@ -1,0 +1,985 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#3B82F6" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <link rel="manifest" href="manifest.json" />
+  <script src="vue.global.prod.js"></script>
+  <title>人生大事</title>
+  <style>
+    :root {
+      --primary: #3B82F6;
+      --primary-light: #DBEAFE;
+      --primary-dark: #1D4ED8;
+      --bg: #F8FAFC;
+      --card: #FFFFFF;
+      --text: #1E293B;
+      --text-secondary: #64748B;
+      --border: #E2E8F0;
+      --green: #22C55E;
+      --green-light: #DCFCE7;
+      --yellow: #EAB308;
+      --yellow-light: #FEF9C3;
+      --orange: #F97316;
+      --orange-light: #FFEDD5;
+      --red: #EF4444;
+      --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.06);
+      --radius: 16px;
+      --radius-sm: 10px;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+      background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 80px;
+    }
+
+    /* Header */
+    .header { padding: 20px 20px 8px; display: flex; justify-content: space-between; align-items: center; }
+    .header h1 { font-size: 22px; font-weight: 700; }
+    .header .date-nav { display: flex; align-items: center; gap: 12px; }
+    .header .date-nav button {
+      width: 36px; height: 36px; border: none; border-radius: 50%; background: var(--card);
+      box-shadow: var(--shadow); font-size: 18px; cursor: pointer; display: flex;
+      align-items: center; justify-content: center; color: var(--text);
+      transition: transform 0.15s;
+    }
+    .header .date-nav button:active { transform: scale(0.92); }
+    .header .date-nav .date-label { font-size: 14px; color: var(--text-secondary); font-weight: 500; min-width: 90px; text-align: center; }
+
+    /* Tabs */
+    .tabs {
+      display: flex; padding: 12px 20px; gap: 8px; position: sticky; top: 0; z-index: 10;
+      background: var(--bg);
+    }
+    .tab {
+      flex: 1; padding: 8px 0; text-align: center; border-radius: var(--radius-sm);
+      border: none; font-size: 14px; font-weight: 500; cursor: pointer;
+      background: transparent; color: var(--text-secondary); transition: all 0.2s;
+    }
+    .tab.active { background: var(--primary); color: white; box-shadow: 0 2px 8px rgba(59,130,246,0.3); }
+
+    /* Content */
+    .content { padding: 0 16px; }
+
+    /* Cards */
+    .card {
+      background: var(--card); border-radius: var(--radius); padding: 20px;
+      box-shadow: var(--shadow); margin-bottom: 12px;
+    }
+    .card-title { font-size: 15px; font-weight: 600; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+
+    /* Water */
+    .water-progress {
+      margin-bottom: 16px;
+    }
+    .water-progress .stats-row {
+      display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 13px;
+    }
+    .water-progress .stats-row .current { font-weight: 700; font-size: 22px; color: var(--primary); }
+    .water-progress .stats-row .goal { color: var(--text-secondary); }
+    .water-bar {
+      height: 18px; background: var(--primary-light); border-radius: 99px; overflow: hidden;
+      position: relative;
+    }
+    .water-bar .fill {
+      height: 100%; background: linear-gradient(90deg, var(--primary), #60A5FA); border-radius: 99px;
+      transition: width 0.5s ease; min-width: 0;
+    }
+    .water-bar .fill.done { background: linear-gradient(90deg, var(--green), #4ADE80); }
+    .water-bar .marker {
+      position: absolute; top: -2px; width: 2px; height: 22px; background: var(--text-secondary);
+      opacity: 0.3;
+    }
+    .water-actions {
+      display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px;
+    }
+    .water-actions button {
+      flex: 1; min-width: 60px; padding: 12px 8px; border: 2px solid var(--border);
+      border-radius: var(--radius-sm); background: var(--card); font-size: 15px; font-weight: 600;
+      cursor: pointer; color: var(--text); transition: all 0.15s; display: flex;
+      flex-direction: column; align-items: center; gap: 2px;
+    }
+    .water-actions button .sub { font-size: 11px; font-weight: 400; color: var(--text-secondary); }
+    .water-actions button:active { transform: scale(0.95); background: var(--primary-light); border-color: var(--primary); }
+    .water-actions button.custom { border-style: dashed; }
+
+    /* Bathroom */
+    .bathroom-list { display: flex; flex-direction: column; gap: 8px; }
+    .bathroom-item {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 14px; border-radius: var(--radius-sm); font-size: 14px;
+    }
+    .bathroom-item .time { color: var(--text-secondary); font-size: 13px; }
+    .bathroom-item .left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .bathroom-item .note {
+      width: 100%; font-size: 12px; color: var(--text-secondary); padding-left: 2px;
+    }
+    .bathroom-item .edit-btn {
+      width: 28px; height: 28px; border: none; border-radius: 50%; background: transparent;
+      color: var(--text-secondary); cursor: pointer; font-size: 14px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .bathroom-item .edit-btn:active { background: var(--primary-light); color: var(--primary); }
+    .bathroom-item .delete-btn {
+      width: 28px; height: 28px; border: none; border-radius: 50%; background: transparent;
+      color: var(--text-secondary); cursor: pointer; font-size: 16px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .bathroom-item .delete-btn:active { background: #FEE2E2; color: var(--red); }
+    .bathroom-item.pee { background: var(--yellow-light); }
+    .bathroom-item.poop { background: var(--orange-light); }
+    .bathroom-empty {
+      text-align: center; color: var(--text-secondary); font-size: 14px; padding: 20px 0;
+    }
+    .bathroom-actions {
+      display: flex; gap: 8px; margin-bottom: 14px;
+    }
+    .bathroom-actions button {
+      flex: 1; padding: 14px; border: none; border-radius: var(--radius-sm);
+      font-size: 15px; font-weight: 600; cursor: pointer; transition: transform 0.15s;
+    }
+    .bathroom-actions button:active { transform: scale(0.95); }
+    .bathroom-actions .btn-pee { background: var(--yellow); color: #422006; }
+    .bathroom-actions .btn-poop { background: var(--orange); color: white; }
+
+    /* Summary */
+    .summary-grid {
+      display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;
+    }
+    .summary-item {
+      text-align: center; padding: 12px 4px; border-radius: var(--radius-sm);
+      background: var(--bg);
+    }
+    .summary-item .num { font-size: 24px; font-weight: 700; }
+    .summary-item .label { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+    .summary-item.water .num { color: var(--primary); }
+    .summary-item.pee .num { color: var(--yellow); }
+    .summary-item.poop .num { color: var(--orange); }
+
+    /* History */
+    .history-period {
+      display: flex; gap: 8px; margin-bottom: 14px;
+    }
+    .history-period button {
+      flex: 1; padding: 6px 0; border: none; border-radius: var(--radius-sm);
+      font-size: 13px; font-weight: 500; cursor: pointer;
+      background: transparent; color: var(--text-secondary);
+    }
+    .history-period button.active { background: var(--primary); color: white; }
+
+    .chart-area { height: 180px; display: flex; align-items: flex-end; gap: 4px; padding: 4px 0; overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; }
+    .chart-bar {
+      flex: 0 0 36px; height: 100%; display: flex; flex-direction: column;
+      align-items: center; gap: 4px; position: relative;
+    }
+    .chart-bar .bar {
+      width: 100%; min-height: 4px; margin-top: auto; border-radius: 4px 4px 0 0;
+      transition: height 0.4s ease;
+    }
+    .chart-bar .bar-label { font-size: 10px; color: var(--text-secondary); writing-mode: horizontal-tb; }
+    .chart-bar .bar-val { font-size: 10px; font-weight: 600; color: var(--primary); }
+
+    /* History table */
+    .history-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .history-table th {
+      text-align: left; padding: 8px 6px; color: var(--text-secondary); font-weight: 500;
+      border-bottom: 1px solid var(--border);
+    }
+    .history-table td { padding: 8px 6px; border-bottom: 1px solid var(--border); }
+    .history-table tr:last-child td { border: none; }
+    .history-table .day-name { font-weight: 500; }
+
+    /* Settings */
+    .setting-row {
+      display: flex; justify-content: space-between; align-items: center; padding: 12px 0;
+    }
+    .setting-row + .setting-row { border-top: 1px solid var(--border); }
+    .setting-row label { font-size: 14px; }
+    .setting-row input[type="number"] {
+      width: 80px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px;
+      font-size: 14px; text-align: center;
+    }
+    .setting-row input[type="number"]:focus { outline: none; border-color: var(--primary); }
+    .btn-danger, .btn-export, .btn-import {
+      width: 100%; padding: 12px; border: none; border-radius: var(--radius-sm);
+      font-size: 14px; font-weight: 500; cursor: pointer; margin-top: 6px;
+    }
+    .btn-export { background: var(--primary-light); color: var(--primary); }
+    .btn-import { background: var(--primary-light); color: var(--primary); }
+    .btn-danger { background: #FEE2E2; color: var(--red); }
+    .btn-danger:active { background: #FECACA; }
+
+    /* Toast */
+    .toast {
+      position: fixed; bottom: 100px; left: 50%; transform: translateX(-50%);
+      background: rgba(0,0,0,0.8); color: white; padding: 10px 20px; border-radius: 8px;
+      font-size: 14px; z-index: 999; animation: toastIn 0.3s ease;
+    }
+    @keyframes toastIn { from { opacity: 0; transform: translateX(-50%) translateY(20px); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }
+
+    /* Modal */
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 100;
+      display: flex; align-items: center; justify-content: center; animation: fadeIn 0.2s;
+    }
+    .modal {
+      background: var(--card); border-radius: var(--radius); padding: 24px; width: 280px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+    }
+    .modal h3 { font-size: 17px; margin-bottom: 16px; text-align: center; }
+    .modal input {
+      width: 100%; padding: 10px 14px; border: 1px solid var(--border); border-radius: 8px;
+      font-size: 16px; text-align: center; margin-bottom: 16px;
+    }
+    .modal input:focus { outline: none; border-color: var(--primary); }
+    .modal .modal-actions { display: flex; gap: 8px; }
+    .modal .modal-actions button {
+      flex: 1; padding: 10px; border: none; border-radius: 8px; font-size: 14px; font-weight: 500; cursor: pointer;
+    }
+    .modal .modal-actions .cancel { background: var(--bg); color: var(--text-secondary); }
+    .modal .modal-actions .confirm { background: var(--primary); color: white; }
+    .modal .modal-actions .confirm:active { background: var(--primary-dark); }
+
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+    /* Undo toast */
+    .undo-toast {
+      position: fixed; bottom: 100px; left: 50%; transform: translateX(-50%);
+      background: rgba(0,0,0,0.85); color: white; padding: 12px 20px; border-radius: 10px;
+      font-size: 14px; z-index: 999; display: flex; align-items: center; gap: 16px;
+      animation: toastIn 0.3s ease;
+    }
+    .undo-toast button {
+      padding: 4px 12px; border: 1px solid white; border-radius: 6px; background: transparent;
+      color: white; font-size: 13px; cursor: pointer;
+    }
+    .undo-toast button:active { background: rgba(255,255,255,0.2); }
+  </style>
+</head>
+<body>
+<div id="app">
+  <!-- Header -->
+  <div class="header">
+    <h1>💧 人生大事</h1>
+    <div class="date-nav">
+      <button @click="prevDay">‹</button>
+      <span class="date-label" @click="showDatePicker" style="cursor:pointer;">{{ dateLabel }}</span>
+      <button @click="nextDay">›</button>
+      <input ref="datePickerInput" type="date" style="display:none;" @change="onDatePicked" />
+      <button v-if="!isToday" @click="goToday" style="font-size:12px;width:auto;padding:0 10px;border-radius:99px;">今天</button>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab" :class="{ active: tab === 'today' }" @click="tab='today'">📊 今天</button>
+    <button class="tab" :class="{ active: tab === 'history' }" @click="tab='history'">📈 历史</button>
+    <button class="tab" :class="{ active: tab === 'settings' }" @click="tab='settings'">⚙️ 设置</button>
+  </div>
+
+  <!-- Today Tab -->
+  <div class="content" v-if="tab === 'today'">
+    <!-- Summary -->
+    <div class="card">
+      <div class="card-title">📋 今日汇总</div>
+      <div class="summary-grid">
+        <div class="summary-item water">
+          <div class="num">{{ todayWater }}ml</div>
+          <div class="label">喝水</div>
+        </div>
+        <div class="summary-item pee">
+          <div class="num">{{ todayBathroom.filter(b => b.type === 'pee').length }}</div>
+          <div class="label">小便</div>
+        </div>
+        <div class="summary-item poop">
+          <div class="num">{{ todayBathroom.filter(b => b.type === 'poop').length }}</div>
+          <div class="label">大便</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Water -->
+    <div class="card">
+      <div class="card-title">🚰 喝水</div>
+      <div class="water-progress">
+        <div class="stats-row">
+          <span><span class="current">{{ todayWater }}</span> ml</span>
+          <span class="goal">目标 {{ settings.dailyGoal }} ml</span>
+        </div>
+        <div class="water-bar">
+          <div class="fill" :class="{ done: waterPercent >= 100 }" :style="{ width: Math.min(waterPercent, 100) + '%' }"></div>
+        </div>
+      </div>
+      <div class="water-actions">
+        <button v-for="cup in waterQuickOptions" :key="cup" @click="addWater(cup)">
+          {{ cup }}ml
+          <span class="sub">{{ cup == settings.cupSize ? '1杯' : '' }}</span>
+        </button>
+        <button class="custom" @click="showCustomWater = true">
+          ✏️ <span class="sub">自定义</span>
+        </button>
+        <button class="custom" style="border-color:var(--primary);color:var(--primary);" @click="openBackfill('water')">
+          ⏱️ <span class="sub">补记</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Bathroom -->
+    <div class="card">
+      <div class="card-title">🚻 上厕所</div>
+      <div class="bathroom-actions">
+        <button class="btn-pee" @click="addBathroom('pee')">💛 小便</button>
+        <button class="btn-poop" @click="addBathroom('poop')">🤎 大便</button>
+      </div>
+      <div style="margin-top:8px;margin-bottom:4px;">
+        <button style="width:100%;padding:10px;border:2px dashed var(--primary);border-radius:var(--radius-sm);background:transparent;font-size:14px;font-weight:500;cursor:pointer;color:var(--primary);transition:transform 0.15s;" @click="openBackfill('bathroom')">
+          ⏱️ 补记上厕所
+        </button>
+      </div>
+      <div class="bathroom-list" v-if="todayBathroom.length">
+        <div v-for="(item, i) in todayBathroom" :key="item.id" class="bathroom-item" :class="item.type">
+          <div class="left">
+            <span>{{ item.type === 'pee' ? '💛' : '🤎' }} {{ item.type === 'pee' ? '小便' : '大便' }}</span>
+            <span class="time">{{ item.time }}</span>
+            <span style="font-size:11px;color:var(--text-secondary);font-weight:400;white-space:nowrap;" v-if="i < todayBathroom.length - 1 && todayBathroom[i+1]">
+              距上次 {{ formatInterval(todayBathroom[i+1].time, item.time) }}
+            </span>
+            <span class="note" v-if="item.note">{{ item.note }}</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:4px;">
+            <button class="edit-btn" @click="openEdit(item, 'bathroom')">✎</button>
+            <button class="delete-btn" @click="removeBathroom(item.id)">✕</button>
+          </div>
+        </div>
+      </div>
+      <div class="bathroom-empty" v-else>还没有记录 👀</div>
+    </div>
+
+    <!-- Today water entries -->
+    <div class="card" v-if="todayWaterEntries.length">
+      <div class="card-title">📝 喝水记录</div>
+      <div class="bathroom-list">
+        <div v-for="(item, i) in todayWaterEntries" :key="item.id" class="bathroom-item pee" style="background:var(--primary-light);">
+          <div class="left">
+            <span>💧 喝水 {{ item.amount }}ml</span>
+            <span class="time">{{ item.time }}</span>
+            <span style="font-size:11px;color:var(--text-secondary);font-weight:400;white-space:nowrap;" v-if="i < todayWaterEntries.length - 1 && todayWaterEntries[i+1]">
+              距上次 {{ formatInterval(todayWaterEntries[i+1].time, item.time) }}
+            </span>
+            <span class="note" v-if="item.note">{{ item.note }}</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:4px;">
+            <button class="edit-btn" @click="openEdit(item, 'water')">✎</button>
+            <button class="delete-btn" @click="removeWater(item.id)">✕</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- History Tab -->
+  <div class="content" v-if="tab === 'history'">
+    <div class="card">
+      <div class="card-title">📈 历史趋势</div>
+      <div class="history-period">
+        <button v-for="d in [7,14,30]" :key="d" :class="{ active: historyDays === d }" @click="historyDays = d">{{ d }}天</button>
+      </div>
+      <div class="chart-area">
+        <div v-for="(day, i) in historyData" :key="day.date" class="chart-bar">
+          <div class="bar-val" v-if="day.water > 0">{{ day.water }}</div>
+          <div class="bar" :style="{ height: barHeight(day.water) + '%', background: day.water >= settings.dailyGoal ? 'var(--green)' : 'var(--primary)' }"></div>
+          <div class="bar-label">{{ formatShortDate(day.date) }}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">📋 每日详情</div>
+      <table class="history-table">
+        <thead><tr><th>日期</th><th>喝水</th><th>小便</th><th>大便</th></tr></thead>
+        <tbody>
+          <tr v-for="day in historyData" :key="day.date" @click="viewDay(day.date)" style="cursor:pointer;">
+            <td class="day-name">{{ formatShortDate(day.date) }}<span v-if="day.date === todayStr()" style="font-size:11px;color:var(--primary);margin-left:4px;">今天</span></td>
+            <td>{{ day.water }}ml</td>
+            <td>{{ day.pee }}</td>
+            <td>{{ day.poop }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Settings Tab -->
+  <div class="content" v-if="tab === 'settings'">
+    <div class="card">
+      <div class="card-title">⚙️ 设置</div>
+      <div class="setting-row">
+        <label>杯量</label>
+        <input type="number" v-model.number="settings.cupSize" min="50" max="1000" step="10" />
+      </div>
+      <div class="setting-row">
+        <label>每日饮水目标</label>
+        <input type="number" v-model.number="settings.dailyGoal" min="500" max="10000" step="100" />
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">💾 数据</div>
+      <button class="btn-export" @click="exportData">📤 导出数据 (JSON)</button>
+      <div style="position:relative;margin-top:6px;">
+        <button class="btn-import" @click="importInput.click()">📥 导入数据 (JSON)</button>
+        <input ref="importInput" type="file" accept=".json" @change="importData" style="display:none" />
+      </div>
+      <button class="btn-danger" style="margin-top:12px;" @click="confirmClear">🗑️ 清除所有数据</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">📊 总统计</div>
+      <div style="font-size:14px;line-height:2;color:var(--text-secondary);">
+        <div>共记录：{{ totalDays }} 天</div>
+        <div>本月记录：{{ monthStats.days }} 天 / 达标 {{ monthStats.达标Days }} 天</div>
+        <div>总喝水量：{{ totalWater }} ml</div>
+        <div>总小便次数：{{ totalPee }} 次</div>
+        <div>总大便次数：{{ totalPoop }} 次</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Water Modal -->
+  <div class="modal-overlay" v-if="showCustomWater" @click.self="showCustomWater = false">
+    <div class="modal">
+      <h3>自定义喝水量</h3>
+      <input type="number" v-model.number="customWaterAmount" min="10" max="5000" step="10" placeholder="毫升" @keyup.enter="confirmCustomWater" />
+      <input type="text" v-model="customWaterNote" placeholder="备注（可选）" maxlength="50" style="width:100%;padding:10px 14px;border:1px solid var(--border);border-radius:8px;font-size:14px;text-align:center;margin-bottom:16px;" />
+      <div class="modal-actions">
+        <button class="cancel" @click="showCustomWater = false">取消</button>
+        <button class="confirm" @click="confirmCustomWater">确定</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Backfill Modal -->
+  <div class="modal-overlay" v-if="showBackfill" @click.self="showBackfill = false">
+    <div class="modal">
+      <h3>{{ backfillType === 'water' ? '⏱️ 补记喝水' : '⏱️ 补记上厕所' }}</h3>
+      <div v-if="backfillType === 'water'" style="margin-bottom:12px;">
+        <input type="number" v-model.number="backfillAmount" min="10" max="5000" step="10" placeholder="喝水量（毫升）" />
+      </div>
+      <div v-else style="display:flex;gap:8px;margin-bottom:12px;">
+        <button style="flex:1;padding:10px;border:2px solid var(--border);border-radius:var(--radius-sm);background:transparent;font-size:15px;font-weight:600;cursor:pointer;transition:all 0.15s;"
+          :style="backfillBathroomType === 'pee' ? 'border-color:var(--yellow);background:var(--yellow-light);color:#422006;' : ''"
+          @click="backfillBathroomType = 'pee'">💛 小便</button>
+        <button style="flex:1;padding:10px;border:2px solid var(--border);border-radius:var(--radius-sm);background:transparent;font-size:15px;font-weight:600;cursor:pointer;transition:all 0.15s;"
+          :style="backfillBathroomType === 'poop' ? 'border-color:var(--orange);background:var(--orange-light);color:white;' : ''"
+          @click="backfillBathroomType = 'poop'">🤎 大便</button>
+      </div>
+      <input type="time" v-model="backfillTime" style="width:100%;padding:10px 14px;border:1px solid var(--border);border-radius:8px;font-size:16px;text-align:center;margin-bottom:12px;" />
+      <input type="text" v-model="backfillNote" placeholder="备注（可选）" maxlength="50" style="width:100%;padding:10px 14px;border:1px solid var(--border);border-radius:8px;font-size:14px;text-align:center;margin-bottom:16px;" />
+      <div class="modal-actions">
+        <button class="cancel" @click="showBackfill = false">取消</button>
+        <button class="confirm" @click="confirmBackfill">确定</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Clear Confirm Modal -->
+  <div class="modal-overlay" v-if="showClearConfirm" @click.self="showClearConfirm = false">
+    <div class="modal">
+      <h3>⚠️ 确认清除？</h3>
+      <p style="text-align:center;font-size:14px;color:var(--text-secondary);margin-bottom:16px;">所有数据将被永久删除，此操作不可撤销。</p>
+      <div class="modal-actions">
+        <button class="cancel" @click="showClearConfirm = false">取消</button>
+        <button class="confirm" style="background:var(--red);" @click="clearAll">确认清除</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Import Confirm Modal -->
+  <div class="modal-overlay" v-if="showImportConfirm" @click.self="showImportConfirm = false">
+    <div class="modal">
+      <h3>⚠️ 确认导入？</h3>
+      <p style="text-align:center;font-size:14px;color:var(--text-secondary);margin-bottom:16px;">导入将覆盖当前所有数据，此操作不可撤销。</p>
+      <div class="modal-actions">
+        <button class="cancel" @click="showImportConfirm = false">取消</button>
+        <button class="confirm" style="background:var(--orange);" @click="doImport">确认导入</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Modal -->
+  <div class="modal-overlay" v-if="showEdit" @click.self="showEdit = false">
+    <div class="modal">
+      <h3>✎ {{ editTargetType === 'water' ? '编辑喝水记录' : '编辑上厕所记录' }}</h3>
+      <div v-if="editTargetType === 'water'" style="margin-bottom:12px;">
+        <input type="number" v-model.number="editAmount" min="10" max="5000" step="10" placeholder="喝水量（毫升）" />
+      </div>
+      <div v-else style="display:flex;gap:8px;margin-bottom:12px;">
+        <button style="flex:1;padding:10px;border:2px solid var(--border);border-radius:var(--radius-sm);background:transparent;font-size:15px;font-weight:600;cursor:pointer;transition:all 0.15s;"
+          :style="editBathroomType === 'pee' ? 'border-color:var(--yellow);background:var(--yellow-light);color:#422006;' : ''"
+          @click="editBathroomType = 'pee'">💛 小便</button>
+        <button style="flex:1;padding:10px;border:2px solid var(--border);border-radius:var(--radius-sm);background:transparent;font-size:15px;font-weight:600;cursor:pointer;transition:all 0.15s;"
+          :style="editBathroomType === 'poop' ? 'border-color:var(--orange);background:var(--orange-light);color:white;' : ''"
+          @click="editBathroomType = 'poop'">🤎 大便</button>
+      </div>
+      <input type="time" v-model="editTime" style="width:100%;padding:10px 14px;border:1px solid var(--border);border-radius:8px;font-size:16px;text-align:center;margin-bottom:12px;" />
+      <input type="text" v-model="editNote" placeholder="备注（可选）" maxlength="50" style="width:100%;padding:10px 14px;border:1px solid var(--border);border-radius:8px;font-size:14px;text-align:center;margin-bottom:16px;" />
+      <div class="modal-actions">
+        <button class="cancel" @click="showEdit = false">取消</button>
+        <button class="confirm" @click="confirmEdit">确定</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Undo Toast -->
+  <div class="undo-toast" v-if="undoInfo">
+    <span>{{ undoInfo.text }}</span>
+    <button @click="undo">撤销</button>
+  </div>
+</div>
+
+<script>
+const { createApp, ref, computed, watch, onMounted } = Vue;
+
+const STORAGE_KEY = 'drink_tracker_data';
+
+function loadData() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch (_) {}
+  return { records: {}, settings: { cupSize: 200, dailyGoal: 2000 } };
+}
+
+function saveData(data) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+}
+
+function todayStr() {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+
+function makeId() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+}
+
+function formatTime(d) {
+  return String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
+}
+
+function formatInterval(timeA, timeB) {
+  if (!timeA || !timeB) return '';
+  const [h1, m1] = timeA.split(':').map(Number);
+  const [h2, m2] = timeB.split(':').map(Number);
+  const diff = Math.abs((h2 * 60 + m2) - (h1 * 60 + m1));
+  if (diff < 1) return '1分钟';
+  const h = Math.floor(diff / 60);
+  const m = diff % 60;
+  if (h === 0) return `${m}分钟`;
+  if (m === 0) return `${h}小时`;
+  return `${h}小时${m}分钟`;
+}
+
+const app = createApp({
+  setup() {
+    const data = loadData();
+
+    const tab = ref('today');
+    const currentDate = ref(todayStr());
+    const showCustomWater = ref(false);
+    const customWaterAmount = ref(200);
+    const customWaterNote = ref('');
+    const showClearConfirm = ref(false);
+    const historyDays = ref(7);
+    const undoInfo = ref(null);
+    const importInput = ref(null);
+    const datePickerInput = ref(null);
+    const showBackfill = ref(false);
+    const backfillType = ref('water');
+    const backfillAmount = ref(200);
+    const backfillBathroomType = ref('pee');
+    const backfillTime = ref(formatTime(new Date()));
+    const backfillNote = ref('');
+    const showImportConfirm = ref(false);
+    let pendingImportData = null;
+    const showEdit = ref(false);
+    const editTargetType = ref('water');
+    const editItemId = ref('');
+    const editTime = ref('');
+    const editAmount = ref(200);
+    const editBathroomType = ref('pee');
+    const editNote = ref('');
+    let undoTimeout = null;
+
+    const records = ref(data.records);
+    const settings = ref(data.settings);
+
+    const isToday = computed(() => currentDate.value === todayStr());
+
+    const dateLabel = computed(() => {
+      const d = new Date(currentDate.value);
+      const weekdays = ['日','一','二','三','四','五','六'];
+      const wd = weekdays[d.getDay()];
+      if (currentDate.value === todayStr()) return `今天 (周${wd})`;
+      const yest = new Date(); yest.setDate(yest.getDate()-1);
+      if (currentDate.value === yest.getFullYear()+'-'+String(yest.getMonth()+1).padStart(2,'0')+'-'+String(yest.getDate()).padStart(2,'0')) return `昨天 (周${wd})`;
+      const tom = new Date(); tom.setDate(tom.getDate()+1);
+      if (currentDate.value === tom.getFullYear()+'-'+String(tom.getMonth()+1).padStart(2,'0')+'-'+String(tom.getDate()).padStart(2,'0')) return `明天 (周${wd})`;
+      return `${d.getMonth()+1}/${d.getDate()} 周${wd}`;
+    });
+
+    const todayRecord = computed(() => records.value[currentDate.value] || { water: [], bathroom: [] });
+
+    const todayWater = computed(() => {
+      return (todayRecord.value.water || []).reduce((s, w) => s + w.amount, 0);
+    });
+
+    const todayBathroom = computed(() => [...(todayRecord.value.bathroom || [])].sort((a, b) => b.time.localeCompare(a.time)));
+    const todayWaterEntries = computed(() => [...(todayRecord.value.water || [])].sort((a, b) => b.time.localeCompare(a.time)));
+
+    const waterPercent = computed(() => {
+      if (!settings.value.dailyGoal) return 0;
+      return (todayWater.value / settings.value.dailyGoal) * 100;
+    });
+
+    const waterQuickOptions = computed(() => {
+      const base = settings.value.cupSize;
+      const options = [];
+      if (base * 0.5 >= 50) options.push(Math.round(base * 0.5));
+      options.push(base);
+      if (base * 1.5 <= 1000) options.push(Math.round(base * 1.5));
+      if (base * 2 <= 2000) options.push(Math.round(base * 2));
+      return options.filter(v => v >= 10).slice(0, 4);
+    });
+
+    // Ensure today's record exists
+    function ensureDate(date) {
+      if (!records.value[date]) {
+        records.value[date] = { water: [], bathroom: [] };
+      }
+      return records.value[date];
+    }
+
+    function addWater(amount, note) {
+      const rec = ensureDate(currentDate.value);
+      rec.water.push({ amount, time: formatTime(new Date()), id: makeId(), note: note || '' });
+      persist();
+      showUndo(`+${amount}ml`);
+    }
+
+    function confirmCustomWater() {
+      const amt = customWaterAmount.value;
+      if (!amt || amt < 1) return;
+      addWater(amt, customWaterNote.value);
+      showCustomWater.value = false;
+      customWaterAmount.value = settings.value.cupSize;
+      customWaterNote.value = '';
+    }
+
+    function removeWater(id) {
+      const rec = records.value[currentDate.value];
+      if (!rec) return;
+      const idx = rec.water.findIndex(w => w.id === id);
+      if (idx === -1) return;
+      const removed = rec.water.splice(idx, 1)[0];
+      const deletedAt = currentDate.value;
+      showUndo(`删除了 ${removed.amount}ml`, () => {
+        if (!records.value[deletedAt]) records.value[deletedAt] = { water: [], bathroom: [] };
+        records.value[deletedAt].water.push(removed);
+        persist();
+      });
+      persist();
+    }
+
+    function addBathroom(type) {
+      const rec = ensureDate(currentDate.value);
+      rec.bathroom.push({ type, time: formatTime(new Date()), id: makeId() });
+      persist();
+      showUndo(type === 'pee' ? '💛 记录小便' : '🤎 记录大便');
+    }
+
+    function removeBathroom(id) {
+      const rec = records.value[currentDate.value];
+      if (!rec) return;
+      const idx = rec.bathroom.findIndex(b => b.id === id);
+      if (idx === -1) return;
+      const removed = rec.bathroom.splice(idx, 1)[0];
+      const deletedAt = currentDate.value;
+      showUndo(`删除了${removed.type === 'pee' ? '小便' : '大便'}`, () => {
+        if (!records.value[deletedAt]) records.value[deletedAt] = { water: [], bathroom: [] };
+        records.value[deletedAt].bathroom.push(removed);
+        persist();
+      });
+      persist();
+    }
+
+    function showUndo(text, onUndo) {
+      if (undoTimeout) clearTimeout(undoTimeout);
+      undoInfo.value = { text, onUndo };
+      undoTimeout = setTimeout(() => { undoInfo.value = null; }, 3000);
+    }
+
+    function undo() {
+      if (undoInfo.value && undoInfo.value.onUndo) {
+        undoInfo.value.onUndo();
+      }
+      undoInfo.value = null;
+      if (undoTimeout) clearTimeout(undoTimeout);
+    }
+
+    function prevDay() {
+      const d = new Date(currentDate.value);
+      d.setDate(d.getDate() - 1);
+      const minDate = new Date();
+      minDate.setFullYear(minDate.getFullYear() - 2);
+      if (d < minDate) return;
+      currentDate.value = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+    }
+
+    function nextDay() {
+      const d = new Date(currentDate.value);
+      d.setDate(d.getDate() + 1);
+      if (d > new Date()) return;
+      currentDate.value = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+    }
+
+    function goToday() {
+      currentDate.value = todayStr();
+    }
+
+    function showDatePicker() {
+      if (datePickerInput.value) {
+        datePickerInput.value.value = currentDate.value;
+        datePickerInput.value.showPicker();
+      }
+    }
+
+    function onDatePicked(e) {
+      if (e.target.value) {
+        currentDate.value = e.target.value;
+      }
+    }
+
+    // History
+    const historyData = computed(() => {
+      const days = [];
+      const today = new Date();
+      for (let i = historyDays.value - 1; i >= 0; i--) {
+        const d = new Date(today);
+        d.setDate(d.getDate() - i);
+        const key = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+        const rec = records.value[key];
+        days.push({
+          date: key,
+          water: rec ? rec.water.reduce((s, w) => s + w.amount, 0) : 0,
+          pee: rec ? rec.bathroom.filter(b => b.type === 'pee').length : 0,
+          poop: rec ? rec.bathroom.filter(b => b.type === 'poop').length : 0
+        });
+      }
+      return days;
+    });
+
+    function barHeight(water) {
+      const maxVal = Math.max(...historyData.value.map(d => d.water), 1);
+      if (!water) return 0;
+      return Math.max(4, (water / maxVal) * 100);
+    }
+
+    function formatShortDate(dateStr) {
+      const parts = dateStr.split('-');
+      return parts[1] + '/' + parts[2];
+    }
+
+    function viewDay(date) {
+      currentDate.value = date;
+      tab.value = 'today';
+    }
+
+    // Total stats
+    const totalDays = computed(() => Object.keys(records.value).length);
+    const totalWater = computed(() => {
+      return Object.values(records.value).reduce((s, rec) => s + rec.water.reduce((ss, w) => ss + w.amount, 0), 0);
+    });
+    const totalPee = computed(() => {
+      return Object.values(records.value).reduce((s, rec) => s + rec.bathroom.filter(b => b.type === 'pee').length, 0);
+    });
+    const totalPoop = computed(() => {
+      return Object.values(records.value).reduce((s, rec) => s + rec.bathroom.filter(b => b.type === 'poop').length, 0);
+    });
+
+    // Settings
+    watch(settings, () => persist(), { deep: true });
+
+    function persist() {
+      saveData({ records: records.value, settings: settings.value });
+    }
+
+    function exportData() {
+      const blob = new Blob([JSON.stringify({ records: records.value, settings: settings.value, exportedAt: new Date().toISOString() }, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `人生大事_备份_${todayStr()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showUndo('✅ 数据已导出');
+    }
+
+    function importData(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const imported = JSON.parse(ev.target.result);
+          if (imported.records) {
+            pendingImportData = imported;
+            showImportConfirm.value = true;
+          } else {
+            showUndo('❌ 无效的数据文件');
+          }
+        } catch (_) {
+          showUndo('❌ 文件解析失败');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    }
+
+    function doImport() {
+      if (!pendingImportData) return;
+      records.value = pendingImportData.records;
+      if (pendingImportData.settings) settings.value = pendingImportData.settings;
+      persist();
+      showImportConfirm.value = false;
+      pendingImportData = null;
+      showUndo('✅ 导入成功');
+    }
+
+    function confirmClear() {
+      showClearConfirm.value = true;
+    }
+
+    function clearAll() {
+      records.value = {};
+      persist();
+      showClearConfirm.value = false;
+      showUndo('✅ 已清空所有数据');
+    }
+
+    // Backfill
+    function openBackfill(type) {
+      backfillType.value = type;
+      if (type === 'water') {
+        backfillAmount.value = settings.value.cupSize;
+      } else {
+        backfillBathroomType.value = 'pee';
+      }
+      backfillTime.value = formatTime(new Date());
+      backfillNote.value = '';
+      showBackfill.value = true;
+    }
+
+    function confirmBackfill() {
+      if (!backfillTime.value) return;
+      const rec = ensureDate(currentDate.value);
+      if (backfillType.value === 'water') {
+        const amt = backfillAmount.value;
+        if (!amt || amt < 1) return;
+        rec.water.push({ amount: amt, time: backfillTime.value, id: makeId(), note: backfillNote.value || '' });
+        persist();
+        showUndo(`补记 +${amt}ml (${backfillTime.value})`);
+      } else {
+        rec.bathroom.push({ type: backfillBathroomType.value, time: backfillTime.value, id: makeId(), note: backfillNote.value || '' });
+        persist();
+        showUndo(`补记 ${backfillBathroomType.value === 'pee' ? '小便' : '大便'} (${backfillTime.value})`);
+      }
+      showBackfill.value = false;
+    }
+
+    // Edit
+    function openEdit(item, type) {
+      editTargetType.value = type;
+      editItemId.value = item.id;
+      editTime.value = item.time;
+      editNote.value = item.note || '';
+      if (type === 'water') {
+        editAmount.value = item.amount;
+      } else {
+        editBathroomType.value = item.type;
+      }
+      showEdit.value = true;
+    }
+
+    function confirmEdit() {
+      if (!editTime.value) return;
+      const rec = records.value[currentDate.value];
+      if (!rec) return;
+      const target = editTargetType.value;
+      const items = target === 'water' ? rec.water : rec.bathroom;
+      const item = items.find(i => i.id === editItemId.value);
+      if (!item) return;
+      item.time = editTime.value;
+      item.note = editNote.value || '';
+      if (target === 'water') {
+        if (editAmount.value && editAmount.value >= 1) item.amount = editAmount.value;
+      } else {
+        item.type = editBathroomType.value;
+      }
+      persist();
+      showEdit.value = false;
+      showUndo('✅ 已更新记录');
+    }
+
+    // Monthly stats
+    const monthStats = computed(() => {
+      const now = new Date();
+      const ym = now.getFullYear() + '-' + String(now.getMonth()+1).padStart(2,'0');
+      let days = 0,达标Days = 0;
+      const goal = settings.value.dailyGoal;
+      Object.entries(records.value).forEach(([date, rec]) => {
+        if (date.startsWith(ym)) {
+          days++;
+          const total = rec.water.reduce((s, w) => s + w.amount, 0);
+          if (total >= goal) 达标Days++;
+        }
+      });
+      return { days, 达标Days };
+    });
+
+    // Register service worker
+    onMounted(() => {
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('sw.js').catch(() => {});
+      }
+    });
+
+    return {
+      tab, currentDate, isToday, dateLabel, todayStr,
+      showCustomWater, customWaterAmount, customWaterNote,
+      showClearConfirm, historyDays,
+      undoInfo, importInput, datePickerInput,
+      showBackfill, backfillType, backfillAmount, backfillBathroomType, backfillTime, backfillNote,
+      showImportConfirm,
+      showEdit, editTargetType, editTime, editAmount, editBathroomType, editNote,
+      todayWater, todayBathroom, todayWaterEntries,
+      waterPercent, waterQuickOptions, formatInterval,
+      settings,
+      historyData, totalDays, totalWater, totalPee, totalPoop, monthStats,
+      addWater, confirmCustomWater, removeWater,
+      addBathroom, removeBathroom,
+      prevDay, nextDay, goToday, showDatePicker, onDatePicked,
+      barHeight, formatShortDate, viewDay,
+      exportData, importData, doImport, confirmClear, clearAll,
+      undo, openBackfill, confirmBackfill, openEdit, confirmEdit
+    };
+  }
+});
+
+app.mount('#app');
+</script>
+</body>
+</html>
